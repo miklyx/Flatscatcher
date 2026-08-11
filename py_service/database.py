@@ -1,6 +1,11 @@
-import asyncpg
+from __future__ import annotations
 
-async def create_table_messages24(connection):
+from asyncpg import Connection
+
+from schemas.listing import ListingRecord
+
+
+async def create_table_messages24(connection: Connection) -> None:
     query = """
     CREATE TABLE IF NOT EXISTS messages24 (
       
@@ -22,17 +27,18 @@ async def create_table_messages24(connection):
     """
     await connection.execute(query)
 
-async def create_table_last24(connection):
+  async def create_table_last24(connection: Connection) -> None:
     query = """
     CREATE TABLE IF NOT EXISTS last_message24 (
         id serial PRIMARY KEY,
-        message_id bigint,
-        channel text
+      message_id bigint NOT NULL,
+      channel text NOT NULL UNIQUE
     );
     """
     await connection.execute(query)
-    
-async def insert_message(connection, id,img,url,title,prc,sz,rm,addr,crw,fr,to,imgs,totprc,add_dt):
+
+
+  async def insert_message(connection: Connection, record: ListingRecord) -> None:
     query = """
       INSERT INTO messages24 (
       
@@ -53,26 +59,27 @@ async def insert_message(connection, id,img,url,title,prc,sz,rm,addr,crw,fr,to,i
     ) VALUES (
       $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14);
     """
-    await connection.execute(query, id,img,url,title,prc,sz,rm,addr,crw,fr,to,imgs,totprc,add_dt)
+    await connection.execute(query, *record.to_db_values())
 
-async def get_last_message_id(connection, channel):
+  async def get_last_message_id(connection: Connection, channel: str) -> int:
     query = "SELECT message_id FROM last_message24 where channel=$1;"
     result = await connection.fetchval(query, channel)
-    return result if result is not None else 0
+    return int(result) if result is not None else 0
 
-async def update_last_message_id(connection, message_id, channel):
+  async def update_last_message_id(connection: Connection, message_id: int, channel: str) -> None:
     query = """
-        UPDATE last_message24
-        SET message_id = $1
-        where channel = $2;
+      INSERT INTO last_message24 (message_id, channel)
+      VALUES ($1, $2)
+      ON CONFLICT (channel)
+      DO UPDATE SET message_id = EXCLUDED.message_id;
     """
     await connection.execute(query, message_id, channel)
 
-async def init_last_message(connection, channel):
+  async def init_last_message(connection: Connection, channel: str) -> None:
     query = """
-      INSERT INTO last_message24
-      (message_id, channel)
-      VALUES 
-      (1, $1)
+      INSERT INTO last_message24 (message_id, channel)
+      VALUES (1, $1)
+      ON CONFLICT (channel)
+      DO UPDATE SET message_id = EXCLUDED.message_id
     """
     await connection.execute(query, channel)

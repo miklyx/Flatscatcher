@@ -1,113 +1,73 @@
-import asyncio
-import os
-from dotenv import load_dotenv
+from __future__ import annotations
 
-from telethon import TelegramClient, functions, types
+import asyncio
+from typing import Any
+
+import asyncpg
+from dotenv import load_dotenv
+from telethon import TelegramClient, functions
 from telethon.errors import SessionPasswordNeededError
 from telethon.sessions import StringSession
-from database import asyncpg, create_table_messages24, create_table_last24, insert_message, update_last_message_id, get_last_message_id, init_last_message 
+from asyncpg import Connection
+
+from database import (
+    create_table_last24,
+    create_table_messages24,
+    get_last_message_id,
+    init_last_message,
+    insert_message,
+    update_last_message_id,
+)
+from schemas import (
+    ServiceSettings,
+    build_listing_record,
+    parse_extra_bot_message,
+    parse_main_bot_message,
+)
 
 load_dotenv()
 
-API_ID = os.environ.get('PY_API_ID')
-API_HASH = os.environ.get('PY_API_HASH')
-PHONE_NUMBER = os.environ.get('PY_PHONE_NUMBER')
-CHANNEL_USERNAME = os.environ.get('PY_CHANNEL_USERNAME')
-EXTRA_CHANNEL_USERNAME = os.environ.get('PY_CHANNEL_USERNAME_EXTRA')
-DATABASE_URL = os.environ.get('PY_DATABASE_URL')
-PY_SESSION = os.environ.get('PY_SESSION')
+SETTINGS = ServiceSettings.from_env()
 
-def parse_main_bot(str):
-    about = str.split('Price: ')[0]
-    last = str.split('Price: ')[1]
-    price = last.split('Size: ')[0]
-    last = last.split('Size: ')[1]
-    size = last.split('Location: ')[0]
-    address_full = last.split('Location: ')[1]
-    address = address_full.split('https:')[0]
-    url = 'https:'+address_full.split('https:')[1]
-    return [about, price, size, address, url]
+def _is_main_channel(channel_name: str) -> bool:
+    return channel_name == SETTINGS.channel_username
 
-def parse_extra_bot(str):
-    arr = str.split('\n')
-    about = arr[0]
-    price = arr[3].split('Preis: ')[1]
-    size = arr[2].split('Größe: ')[1]
-    address_full = 'Berlin'
-    address = 'Berlin'
-    url = arr[5]
-    return [about, price, size, address, url]
 
-async def read_channel(client, entity, db_connection, last_message_id, channel_name, lock):
+async def read_channel(
+    client: TelegramClient,
+    entity: Any,
+    db_connection: Connection,
+    last_message_id: int,
+    channel_name: str,
+    lock: asyncio.Lock,
+) -> None:
     try:
-      async with lock:
-        print('getting messages')
-        messages = await client.get_messages(entity, limit=10)
-        print('checking new')
-        new_messages = [message for message in messages if message.id > last_message_id]
+        async with lock:
+            print('getting messages')
+            messages = await client.get_messages(entity, limit=10)
+            print('checking new')
+            new_messages = [message for message in messages if message.id > last_message_id]
         if new_messages:
             last_message_id = new_messages[0].id
             for message in new_messages:
-                if channel_name=='berlin_apartment_bot':
-                    print('old bot')
-                    print(message.raw_text.split('\n'))
-                    str=message.raw_text
-                    about = str.split('Price: ')[0]
-                    last = str.split('Price: ')[1]
-                    price = last.split('Size: ')[0]
-                    last = last.split('Size: ')[1]
-                    size = last.split('Location: ')[0]
-                    address_full = last.split('Location: ')[1]
-                    address = address_full.split('https:')[0]
-                    url = 'https:'+address_full.split('https:')[1]
-                    print(message.id)
-                    await insert_message(
-                        db_connection, 
-                        message.id,
-                        '',
-                        url,
-                        about,
-                        price,
-                        size,
-                        '',
-                        address,
-                        channel_name,
-                        '',
-                        '',
-                        '',
-                        '',
-                        message.date.strftime("%d/%m/%Y, %H:%M:%S")
-                        )
-                else :
-                    str=message.raw_text
-                    data = parse_extra_bot(str)
-                    print('new bot')
-                    print(data)
-                    await insert_message(
-                        db_connection, 
-                        message.id,
-                        '',
-                        data[4],
-                        data[0],
-                        data[1],
-                        data[2],
-                        '',
-                        data[3],
-                        channel_name,
-                        '',
-                        '',
-                        '',
-                        '',
-                        message.date.strftime("%d/%m/%Y, %H:%M:%S")
-                        )
+                raw_text = message.raw_text or ''
+                parsed_listing = parse_main_bot_message(raw_text) if _is_main_channel(channel_name) else parse_extra_bot_message(raw_text)
+                listing = build_listing_record(
+                    message_id=message.id,
+                    parsed_listing=parsed_listing,
+                    crawler=channel_name,
+                    added_dttm=message.date,
+                )
+                print(message.id)
+                await insert_message(db_connection, listing)
             await update_last_message_id(db_connection, last_message_id, channel_name)
     except Exception as e:
         print(f'Error reading channel: {e}')
 
-async def main():
-    client = TelegramClient(StringSession(PY_SESSION), API_ID, API_HASH)
+async def main() -> None:
+    client = TelegramClient(StringSession(SETTINGS.session), SETTINGS.api_id, SETTINGS.api_hash)
 
-    db_connection = await asyncpg.connect(DATABASE_URL)
+    db_connection: Connection = await asyncpg.connect(SETTINGS.database_url)
     
 
     try:
@@ -117,26 +77,29 @@ async def main():
        
         await create_table_last24(db_connection)
         print('populating table ')
-        await init_last_message(db_connection, CHANNEL_USERNAME)
-        await init_last_message(db_connection, EXTRA_CHANNEL_USERNAME)
+        await init_last_message(db_connection, SETTINGS.channel_username)
+        await init_last_message(db_connection, SETTINGS.extra_channel_username)
         print('Telegram client started')
-        last_message_id = await get_last_message_id(db_connection, CHANNEL_USERNAME)
-        last_message_extra_id = await get_last_message_id(db_connection, EXTRA_CHANNEL_USERNAME)
-        entity = await client.get_entity(CHANNEL_USERNAME)
-        entity_extra = await client.get_entity(EXTRA_CHANNEL_USERNAME)
+        last_message_id = await get_last_message_id(db_connection, SETTINGS.channel_username)
+        last_message_extra_id = await get_last_message_id(db_connection, SETTINGS.extra_channel_username)
+        entity = await client.get_entity(SETTINGS.channel_username)
+        entity_extra = await client.get_entity(SETTINGS.extra_channel_username)
         lock = asyncio.Lock()
 
         while True:
             await asyncio.gather(
-                read_channel(client, entity, db_connection, last_message_id, CHANNEL_USERNAME, lock),
-                read_channel(client, entity_extra, db_connection, last_message_extra_id, EXTRA_CHANNEL_USERNAME, lock)
+                read_channel(client, entity, db_connection, last_message_id, SETTINGS.channel_username, lock),
+                read_channel(client, entity_extra, db_connection, last_message_extra_id, SETTINGS.extra_channel_username, lock)
             )
-            last_message_id = await get_last_message_id(db_connection, CHANNEL_USERNAME)
-            last_message_extra_id = await get_last_message_id(db_connection, EXTRA_CHANNEL_USERNAME)
+            last_message_id = await get_last_message_id(db_connection, SETTINGS.channel_username)
+            last_message_extra_id = await get_last_message_id(db_connection, SETTINGS.extra_channel_username)
             await asyncio.sleep(300)
 
     except SessionPasswordNeededError:
-        code = input('Please enter the two-factor authentication code from your Telegram app: ')
+        code = await asyncio.to_thread(
+            input,
+            'Please enter the two-factor authentication code from your Telegram app: ',
+        )
         await client(functions.auth.CheckPasswordRequest(code=code))
     except Exception as e:
         print(f'Error: {e}')
