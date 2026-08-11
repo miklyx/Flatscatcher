@@ -13,7 +13,7 @@ interface Styles {
   dropdown: ViewStyle;
 }
 
-export default function DistrictList(_: Readonly<DistrictListProps>): JSX.Element {
+export default function DistrictList(_: Readonly<DistrictListProps>) {
   const [isDropdownOpen, setIsDropdownOpen] = useState<boolean>(false);
 
   const handleDropdownToggle = (): void => {

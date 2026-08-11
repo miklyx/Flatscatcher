@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Image, StyleSheet, Text, TextInput, TouchableOpacity, View, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
+import { StatusBar } from 'react-native';
 
 import { updateProfilMetaOnLogin } from '../apiService';
 import type { LoginScreenProps } from '../interfaces/LoginScreenProps';
@@ -16,7 +16,7 @@ interface Styles {
   banner: ImageStyle;
 }
 
-export default function Login({ navigation }: Readonly<LoginScreenProps>): JSX.Element {
+export default function Login({ navigation }: Readonly<LoginScreenProps>) {
   const [username, setUsername] = useState<string>('');
   const [password, setPassword] = useState<string>('');
 
@@ -35,7 +35,7 @@ export default function Login({ navigation }: Readonly<LoginScreenProps>): JSX.E
 
   return (
     <View style={styles.container}>
-      <StatusBar style="auto" />
+      <StatusBar />
       <Image source={require('../assets/top_banner_light.png')} style={styles.banner} />
       <Top />
       <View style={styles.logcontainer}>
@@ -60,7 +60,6 @@ const styles = StyleSheet.create({
     color: 'red',
   },
   logcontainer: {
-    fontWeight: 'bold',
     justifyContent: 'space-around',
     alignItems: 'center',
     paddingHorizontal: 20,

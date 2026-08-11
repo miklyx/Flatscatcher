@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Image, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
+import { StatusBar } from 'react-native';
 
 import { updateProfile, updateProfileMeta } from '../apiService';
 import type { SettingsScreenProps } from '../interfaces/SettingsScreenProps';
@@ -17,7 +17,7 @@ interface Styles {
   banner: ImageStyle;
 }
 
-export default function SettingsScreen(props: Readonly<SettingsScreenProps>): JSX.Element {
+export default function SettingsScreen(props: Readonly<SettingsScreenProps>) {
   const { route } = props;
   const { userData, userPreferences } = route.params;
   const [updatedUserName, setUpdatedUserName] = useState<string>(userData?.first_name ?? '');
@@ -39,7 +39,7 @@ export default function SettingsScreen(props: Readonly<SettingsScreenProps>): JS
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <View style={styles.container}>
           <View>
-            <StatusBar style="auto" />
+            <StatusBar />
             <Image source={require('../assets/top_banner_light.png')} style={styles.banner} />
           </View>
           <View style={styles.profile}>

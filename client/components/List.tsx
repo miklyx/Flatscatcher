@@ -30,7 +30,7 @@ interface Styles {
 
 type SortOrder = 'default' | 'ascending' | 'descending';
 
-export default function List(props: Readonly<ListProps>): JSX.Element {
+export default function List(props: Readonly<ListProps>) {
   const { route } = props;
   const { userData } = route.params;
   const [flats, setFlats] = useState<Flat[]>([]);

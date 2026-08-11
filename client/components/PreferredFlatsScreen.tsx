@@ -14,7 +14,7 @@ interface Styles {
   map: ViewStyle;
 }
 
-export default function PreferredFlatsScreen(props: Readonly<PreferredFlatsScreenProps>): JSX.Element {
+export default function PreferredFlatsScreen(props: Readonly<PreferredFlatsScreenProps>) {
   const { route } = props;
   const { userData } = route.params;
   const [flats, setFlats] = useState<Flat[]>([]);

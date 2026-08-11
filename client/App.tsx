@@ -10,7 +10,7 @@ import type { AppRouteParams } from './interfaces/AppRouteParams';
 
 const Stack = createStackNavigator<AppRouteParams>();
 
-export default function App(): JSX.Element {
+export default function App() {
   return (
     <NavigationContainer>
       <Stack.Navigator initialRouteName="Login">

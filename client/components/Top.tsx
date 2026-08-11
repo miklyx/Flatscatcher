@@ -7,7 +7,7 @@ interface Styles {
   text: TextStyle;
 }
 
-export default function Top(_: TopProps): JSX.Element {
+export default function Top(_: TopProps) {
   return (
     <View style={styles.container}>
       <Text style={styles.text}>The Ultimate Berlin Wohnungssuche</Text>

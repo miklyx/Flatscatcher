@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
+import { StatusBar } from 'react-native';
 import moment from 'moment';
 
 import { getPreferences, getStats, onLogin } from '../apiService';
@@ -26,7 +26,7 @@ interface Styles {
   search: ViewStyle;
 }
 
-export default function Profile(props: Readonly<ProfileProps>): JSX.Element {
+export default function Profile(props: Readonly<ProfileProps>) {
   const { route, navigation } = props;
   const [userData, setUserData] = useState<UserData | null>(null);
   const [isLoaded, setIsLoaded] = useState<boolean>(false);
@@ -64,7 +64,7 @@ export default function Profile(props: Readonly<ProfileProps>): JSX.Element {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="auto" />
+      <StatusBar />
       <Image source={require('../assets/top_banner_light.png')} style={styles.banner} />
       <View style={styles.statsContainer}>
         <View style={styles.stats}>
