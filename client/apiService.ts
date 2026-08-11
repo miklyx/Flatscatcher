@@ -8,10 +8,14 @@ import type { UserData } from './interfaces/UserData';
 import type { UserPreferences } from './interfaces/UserPreferences';
 import type { UserStats } from './interfaces/UserStats';
 
+declare const process: {
+  env: Record<string, string | undefined>;
+};
+
 const API_URL = process.env.BE_URL ?? '';
 const JSON_HEADERS = { 'Content-Type': 'application/json' } as const;
 const GEO_URL = 'https://api.geoapify.com/v1/geocode/search?text=';
-const GEO_API = 'apiKey=eee1cb95010b46c495452f1642cc866d';
+const GEO_API_KEY = process.env.EXPO_PUBLIC_GEOAPIFY_API_KEY ?? '';
 
 async function requestJson<T>(url: string, init: RequestInit): Promise<T | undefined> {
   try {
@@ -142,7 +146,12 @@ export async function updateProfileMeta(
 
 export async function getCoordinates(flatId: number | string, adr: string): Promise<GeoCoordinates | undefined> {
   try {
-    const response = await fetch(`${GEO_URL}${adr}&${GEO_API}`, {
+    if (!GEO_API_KEY) {
+      console.warn('EXPO_PUBLIC_GEOAPIFY_API_KEY is not set');
+      return undefined;
+    }
+
+    const response = await fetch(`${GEO_URL}${encodeURIComponent(adr)}&apiKey=${GEO_API_KEY}`, {
       method: 'GET',
       headers: JSON_HEADERS,
     });
