@@ -1,22 +1,36 @@
-FROM python:3.9
+FROM python:3.12-alpine
 ARG PY_API_ID
 ARG PY_API_HASH
 ARG PY_PHONE_NUMBER
 ARG PY_CHANNEL_USERNAME
+ARG PY_CHANNEL_USERNAME_EXTRA
 ARG PY_DATABASE_URL
 ARG PY_SESSION
 
 ENV PY_API_ID=$PY_API_ID
 ENV PY_API_HASH=$PY_API_HASH
 ENV PY_PHONE_NUMBER=$PY_PHONE_NUMBER
+ENV PY_CHANNEL_USERNAME_EXTRA=$PY_CHANNEL_USERNAME_EXTRA
 ENV PY_CHANNEL_USERNAME=$PY_CHANNEL_USERNAME
 ENV PY_DATABASE_URL=$PY_DATABASE_URL
 ENV PY_SESSION=$PY_SESSION
 
-EXPOSE 8080
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
 WORKDIR /py_service
+
+RUN apk add --no-cache build-base postgresql-dev \
+	&& adduser -D appuser
+
 COPY requirements.txt .
-RUN pip install -r requirements.txt
-COPY . .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY main.py database.py ./
+COPY schemas ./schemas
+
+USER appuser
+
+EXPOSE 8080
 CMD ["python", "main.py"]
 
