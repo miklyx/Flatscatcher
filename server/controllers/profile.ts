@@ -23,7 +23,8 @@ export async function getProfile(ctx: AppContext) {
 
 export async function updateProfile(ctx: AppContext<ProfileUpdateBody>) {
   try {
-    await profile.updateProfile(ctx.request.body);
+    const body = ctx.request.body as ProfileUpdateBody;
+    await profile.updateProfile(body);
     ctx.status = 200;
   } catch {
     ctx.status = 500;

@@ -24,7 +24,8 @@ export async function getStats(ctx: AppContext) {
 
 export async function updateLoginMeta(ctx: AppContext<LoginMetaBody>) {
   try {
-    ctx.body = await flatsMeta.updateLoginMeta(ctx.request.body);
+    const body = ctx.request.body as LoginMetaBody;
+    ctx.body = await flatsMeta.updateLoginMeta(body);
   } catch {
     ctx.status = 500;
   }
@@ -32,7 +33,8 @@ export async function updateLoginMeta(ctx: AppContext<LoginMetaBody>) {
 
 export async function updateLogoutMeta(ctx: AppContext<LogoutMetaBody>) {
   try {
-    ctx.body = await flatsMeta.updateLogoutMeta(ctx.request.body);
+    const body = ctx.request.body as LogoutMetaBody;
+    ctx.body = await flatsMeta.updateLogoutMeta(body);
   } catch {
     ctx.status = 500;
   }

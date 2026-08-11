@@ -25,7 +25,8 @@ export async function getProfileMeta(ctx: AppContext) {
 
 export async function updateProfileMeta(ctx: AppContext<ProfileMetaUpdateBody>) {
   try {
-    await profileMeta.updatePreferences(ctx.request.body);
+    const body = ctx.request.body as ProfileMetaUpdateBody;
+    await profileMeta.updatePreferences(body);
     ctx.status = 200;
   } catch {
     ctx.status = 500;
@@ -34,7 +35,8 @@ export async function updateProfileMeta(ctx: AppContext<ProfileMetaUpdateBody>) 
 
 export async function apply(ctx: AppContext<ApplyBody>) {
   try {
-    await profileMeta.apply(ctx.request.body);
+    const body = ctx.request.body as ApplyBody;
+    await profileMeta.apply(body);
     ctx.status = 200;
   } catch {
     ctx.status = 500;
@@ -43,7 +45,8 @@ export async function apply(ctx: AppContext<ApplyBody>) {
 
 export async function pushCoordinates(ctx: AppContext<CoordinatesBody>) {
   try {
-    await profileMeta.pushCoordinates(ctx.request.body);
+    const body = ctx.request.body as CoordinatesBody;
+    await profileMeta.pushCoordinates(body);
     ctx.status = 200;
   } catch {
     ctx.status = 500;

@@ -9,7 +9,7 @@ const pool = new Pool({
   host: process.env.PG_HOST,
   database: process.env.PG_DB,
   password: process.env.PG_PWD,
-  port: process.env.PG_PORT,
+  port: process.env.PG_PORT ? Number(process.env.PG_PORT) : undefined,
 });
 
 export default pool;
