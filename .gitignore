@@ -36,5 +36,5 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
-*/__pycache__/*
+__pycache__/
 .github/agents/*
